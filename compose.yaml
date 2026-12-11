@@ -1,0 +1,29 @@
+x-backend: &backend
+  image: telecom-backend:local
+  build:
+    context: .
+    target: backend
+  env_file: .env
+  environment:
+    MYSQL_HOST: host.docker.internal
+    TELECOM_API_BASE_URL: http://operator:3000
+
+services:
+  operator:
+    <<: *backend
+    command: ["uvicorn", "app.operator.main:app", "--host", "0.0.0.0", "--port", "3000"]
+
+  agent:
+    <<: *backend
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "3001"]
+    depends_on:
+      - operator
+
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - agent
